@@ -4,8 +4,10 @@ Early detection and proper diet can prevent
 serious complications. This app helps patients
 identify their anemia type instantly from a
 simple blood test report
+
 🔗 Live Demo
 https://anemia-classifier.onrender.com
+
 🛠️ Tech Stack
 
 | Layer | Technology |
