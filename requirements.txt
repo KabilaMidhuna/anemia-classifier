@@ -1,0 +1,12 @@
+flask
+scikit-learn
+xgboost
+pandas
+numpy
+joblib
+gunicorn
+pdfplumber
+reportlab
+shap
+google-generativeai
+python-dotenv

@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anemia Type Classifier</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="bg-cells" id="bgCells"></div>
+<div class="wrapper">
+
+    <div class="header">
+        <div class="header-icon">🩸</div>
+        <h1>Anemia <span>Type</span> Classifier</h1>
+        <p>Enter your CBC blood test values to detect anemia type and get personalised food recommendations</p>
+    </div>
+
+    <!-- Patient Profile -->
+    <div class="card">
+        <div class="card-title">👤 Patient Profile</div>
+        <div class="profile-grid">
+            <div class="field">
+                <label>Full Name</label>
+                <input type="text" id="patientName"
+                       placeholder="e.g. Kabila Midhuna"
+                       oninput="saveProfile()">
+            </div>
+            <div class="field">
+                <label>Age</label>
+                <input type="number" id="patientAge"
+                       placeholder="e.g. 22"
+                       oninput="saveProfile()">
+            </div>
+            <div class="field">
+                <label>Gender</label>
+                <select id="patientGender" onchange="saveProfile()">
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Blood Group</label>
+                <select id="patientBlood" onchange="saveProfile()">
+                    <option value="">Select</option>
+                    <option>A+</option><option>A-</option>
+                    <option>B+</option><option>B-</option>
+                    <option>O+</option><option>O-</option>
+                    <option>AB+</option><option>AB-</option>
+                </select>
+            </div>
+        </div>
+        <div class="profile-saved" id="profileSaved" style="display:none">
+            ✅ Profile saved!
+        </div>
+    </div>
+
+    <!-- CBC Values -->
+    <div class="card">
+        <div class="card-title">Blood Test Values — CBC Report</div>
+
+        <!-- Sample Buttons -->
+        <div class="sample-section">
+            <div class="sample-title">🧪 Quick Fill — Sample Values</div>
+            <div class="sample-hint">
+                Click to auto-fill for testing
+            </div>
+            <div class="sample-buttons">
+                <button type="button" class="sample-btn btn-healthy"
+                        onclick="fillSample('healthy')">✅ Healthy</button>
+                <button type="button" class="sample-btn btn-iron"
+                        onclick="fillSample('iron')">🔴 Iron Deficiency</button>
+                <button type="button" class="sample-btn btn-b12"
+                        onclick="fillSample('b12')">🟡 Macrocytic</button>
+                <button type="button" class="sample-btn btn-normo"
+                        onclick="fillSample('normo')">🟠 Normocytic</button>
+                <button type="button" class="sample-btn btn-thrombo"
+                        onclick="fillSample('thrombo')">🔵 Thrombocytopenia</button>
+                <button type="button" class="sample-btn btn-leukemia"
+                        onclick="fillSample('leukemia')">🟣 Leukemia</button>
+            </div>
+        </div>
+
+        <form action="/predict" method="POST">
+            <!-- Hidden profile fields -->
+            <input type="hidden" name="patient_name"
+                   id="hiddenName">
+            <input type="hidden" name="patient_age"
+                   id="hiddenAge">
+            <input type="hidden" name="patient_gender"
+                   id="hiddenGender">
+            <input type="hidden" name="patient_blood"
+                   id="hiddenBlood">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label>WBC <span class="range">4.5–11.0 K/µL</span></label>
+                    <input type="number" name="WBC" id="WBC" step="any" placeholder="e.g. 7.2" required>
+                </div>
+                <div class="field">
+                    <label>LYMp <span class="range">20–40 %</span></label>
+                    <input type="number" name="LYMp" id="LYMp" step="any" placeholder="e.g. 30.5" required>
+                </div>
+                <div class="field">
+                    <label>NEUTp <span class="range">50–70 %</span></label>
+                    <input type="number" name="NEUTp" id="NEUTp" step="any" placeholder="e.g. 60.2" required>
+                </div>
+                <div class="field">
+                    <label>LYMn <span class="range">1.0–4.8 K/µL</span></label>
+                    <input type="number" name="LYMn" id="LYMn" step="any" placeholder="e.g. 2.2" required>
+                </div>
+                <div class="field">
+                    <label>NEUTn <span class="range">1.8–7.7 K/µL</span></label>
+                    <input type="number" name="NEUTn" id="NEUTn" step="any" placeholder="e.g. 4.3" required>
+                </div>
+                <div class="field">
+                    <label>RBC <span class="range">4.5–5.9 M/µL</span></label>
+                    <input type="number" name="RBC" id="RBC" step="any" placeholder="e.g. 4.8" required>
+                </div>
+                <div class="field">
+                    <label>HGB — Hemoglobin <span class="range">13–17 g/dL</span></label>
+                    <input type="number" name="HGB" id="HGB" step="any" placeholder="e.g. 14.2" required>
+                </div>
+                <div class="field">
+                    <label>HCT — Hematocrit <span class="range">38–52 %</span></label>
+                    <input type="number" name="HCT" id="HCT" step="any" placeholder="e.g. 42.0" required>
+                </div>
+                <div class="field">
+                    <label>MCV <span class="range">80–100 fL</span></label>
+                    <input type="number" name="MCV" id="MCV" step="any" placeholder="e.g. 88.0" required>
+                </div>
+                <div class="field">
+                    <label>MCH <span class="range">27–33 pg</span></label>
+                    <input type="number" name="MCH" id="MCH" step="any" placeholder="e.g. 29.5" required>
+                </div>
+                <div class="field">
+                    <label>MCHC <span class="range">32–36 g/dL</span></label>
+                    <input type="number" name="MCHC" id="MCHC" step="any" placeholder="e.g. 34.0" required>
+                </div>
+                <div class="field">
+                    <label>PLT — Platelets <span class="range">150–400 K/µL</span></label>
+                    <input type="number" name="PLT" id="PLT" step="any" placeholder="e.g. 250" required>
+                </div>
+                <div class="field">
+                    <label>PDW <span class="range">9–17 fL</span></label>
+                    <input type="number" name="PDW" id="PDW" step="any" placeholder="e.g. 12.5" required>
+                </div>
+                <div class="field">
+                    <label>PCT <span class="range">0.1–0.5 %</span></label>
+                    <input type="number" name="PCT" id="PCT" step="any" placeholder="e.g. 0.22" required>
+                </div>
+            </div>
+            <button type="submit" class="btn-predict"
+                    onclick="syncProfile()">
+                🔍 Analyse Blood Report
+            </button>
+        </form>
+    </div>
+
+    {% if error %}
+    <div class="error-box">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <!-- ══════════════════════════════════════════════════════ -->
+    <!-- HORIZONTAL TAB PANEL                                  -->
+    <!-- ══════════════════════════════════════════════════════ -->
+    <div class="tab-panel">
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+            {% if prediction %}
+            <button class="tab-btn active" onclick="switchTab('analysis',this)">
+                <span class="tab-icon">🔬</span> Analysis
+            </button>
+            <button class="tab-btn" onclick="switchTab('report',this)">
+                <span class="tab-icon">📄</span> PDF Report
+            </button>
+            {% endif %}
+            <button class="tab-btn {% if not prediction %}active{% endif %}" onclick="switchTab('batch',this)">
+                <span class="tab-icon">📊</span> Batch Prediction
+            </button>
+        </div>
+
+        <!-- ── TAB 1: ANALYSIS ─────────────────────────────── -->
+        {% if prediction %}
+        <div class="tab-content active" id="tab-analysis">
+
+            {% if patient_name %}
+            <div class="patient-banner">
+                <span>👤 {{ patient_name }}</span>
+                {% if patient_age %}<span>🎂 {{ patient_age }} years</span>{% endif %}
+                {% if patient_gender %}<span>⚥ {{ patient_gender }}</span>{% endif %}
+                {% if patient_blood %}<span>🩸 {{ patient_blood }}</span>{% endif %}
+            </div>
+            {% endif %}
+
+            <div class="result-card">
+                <div class="result-header">
+                    <div class="result-tag tag-{{ severity | lower }}">{{ severity }} Severity</div>
+                    <div class="result-name">{{ prediction }}</div>
+                    <div class="result-desc">{{ description }}</div>
+                    <div class="confidence-row">
+                        <span class="conf-label">Confidence</span>
+                        <div class="conf-track">
+                            <div class="conf-fill" style="width:{{ confidence }}%"></div>
+                        </div>
+                        <span class="conf-value">{{ confidence }}%</span>
+                    </div>
+                </div>
+
+                {% if shap_data %}
+                <div class="shap-section">
+                    <div class="shap-title">
+                        🔬 Why This Prediction?
+                        <span class="shap-sub">Blood values that influenced this result</span>
+                    </div>
+                    <div class="shap-list">
+                        {% for item in shap_data[:7] %}
+                        <div class="shap-item">
+                            <div class="shap-left">
+                                <span class="shap-feat">{{ item.feature }}</span>
+                                <span class="shap-val">{{ item.value }}</span>
+                            </div>
+                            <div class="shap-bar-wrap">
+                                <div class="shap-bar-track">
+                                    {% if item.shap > 0 %}
+                                    <div class="shap-bar shap-pos" style="width:{{ [item.shap*500,100]|min }}%"></div>
+                                    {% else %}
+                                    <div class="shap-bar shap-neg" style="width:{{ [item.shap*-500,100]|min }}%"></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="shap-right">
+                                <span class="shap-influence {{ item.color }}">{{ item.influence }}</span>
+                                <span class="shap-score">{{ '%+.3f' % item.shap }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="shap-legend">
+                        <span class="leg-item"><span class="leg-dot red"></span>Increases likelihood</span>
+                        <span class="leg-item"><span class="leg-dot green"></span>Decreases likelihood</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="rec-body">
+                    <div class="rec-grid">
+                        <div class="rec-section eat">
+                            <div class="rec-section-title">✅ Eat These Foods</div>
+                            <ul class="rec-list">{% for food in eat %}<li>{{ food }}</li>{% endfor %}</ul>
+                        </div>
+                        <div class="rec-section avoid">
+                            <div class="rec-section-title">❌ Foods to Avoid</div>
+                            <ul class="rec-list">{% for food in avoid %}<li>{{ food }}</li>{% endfor %}</ul>
+                        </div>
+                        <div class="rec-section supplements">
+                            <div class="rec-section-title">💊 Supplements</div>
+                            <ul class="rec-list">{% for sup in supplements %}<li>{{ sup }}</li>{% endfor %}</ul>
+                        </div>
+                    </div>
+                    <div class="advice-box">
+                        <div class="advice-icon">👨‍⚕️</div>
+                        <div class="advice-text"><h4>Doctor's Advice</h4><p>{{ advice }}</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Food Search -->
+            <div class="card" style="margin-top:1.2rem;">
+                <div class="card-title">🔍 Food Search</div>
+                <div class="search-hint">Search any food to check if it's good or bad for <strong>{{ prediction }}</strong></div>
+                <div class="search-box">
+                    <input type="text" id="foodSearch" placeholder="e.g. Banana, Spinach, Coffee..."
+                           oninput="searchFood(this.value)">
+                    <span class="search-icon">🔍</span>
+                </div>
+                <div class="search-results" id="searchResults"></div>
+            </div>
+        </div><!-- /tab-analysis -->
+
+        <!-- ── TAB 2: PDF REPORT ────────────────────────────── -->
+        <div class="tab-content" id="tab-report">
+            <div class="report-tab-inner">
+                <div class="report-icon">📋</div>
+                <h3 class="report-tab-title">Clinical PDF Report</h3>
+                <p class="report-tab-sub">
+                    Generate a full diagnostic report for <strong>{{ patient_name or 'this patient' }}</strong>
+                    including CBC data, classification probabilities, key contributing factors and dietary recommendations.
+                </p>
+
+                <!-- Preview card -->
+                <div class="report-preview">
+                    <div class="rp-row">
+                        <span class="rp-label">Patient</span>
+                        <span class="rp-value">{{ patient_name or '—' }}{% if patient_age %}, {{ patient_age }} yrs{% endif %}{% if patient_gender %}, {{ patient_gender }}{% endif %}{% if patient_blood %}, {{ patient_blood }}{% endif %}</span>
+                    </div>
+                    <div class="rp-row">
+                        <span class="rp-label">Diagnosis</span>
+                        <span class="rp-value rp-diag">{{ prediction }}</span>
+                    </div>
+                    <div class="rp-row">
+                        <span class="rp-label">Confidence</span>
+                        <span class="rp-value">{{ confidence }}%</span>
+                    </div>
+                    <div class="rp-row">
+                        <span class="rp-label">Severity</span>
+                        <span class="rp-value">{{ severity }}</span>
+                    </div>
+                </div>
+
+                <form action="/download-report" method="POST" id="downloadForm">
+                    <input type="hidden" name="patient_name"   id="dl_patient_name"   value="{{ patient_name }}">
+                    <input type="hidden" name="patient_age"    id="dl_patient_age"    value="{{ patient_age }}">
+                    <input type="hidden" name="patient_gender" id="dl_patient_gender" value="{{ patient_gender }}">
+                    <input type="hidden" name="patient_blood"  id="dl_patient_blood"  value="{{ patient_blood }}">
+                    {% if cbc_values %}
+                    {% for f in ['WBC','LYMp','NEUTp','LYMn','NEUTn','RBC','HGB','HCT','MCV','MCH','MCHC','PLT','PDW','PCT'] %}
+                    <input type="hidden" name="{{ f }}" value="{{ cbc_values.get(f, '') }}">
+                    {% endfor %}
+                    {% endif %}
+                    <button type="button" class="btn-download" onclick="submitDownload()">
+                        ⬇ Download PDF Report
+                    </button>
+                </form>
+            </div>
+        </div><!-- /tab-report -->
+        {% endif %}
+
+        <!-- ── TAB 3: BATCH PREDICTION ─────────────────────── -->
+        <div class="tab-content {% if not prediction %}active{% endif %}" id="tab-batch">
+            <div class="batch-tab-header">
+                <p style="color:#64748b;font-size:0.9rem;margin-bottom:0.75rem;">
+                    Upload a CSV to classify multiple patients at once.<br>
+                    <strong>Required columns:</strong>
+                    <code class="col-code">WBC, LYMp, NEUTp, LYMn, NEUTn, RBC, HGB, HCT, MCV, MCH, MCHC, PLT, PDW, PCT</code>
+                    &nbsp;(optional: <code class="col-code">Name</code>)
+                </p>
+                <button type="button" class="btn-template" onclick="downloadTemplate()">
+                    📋 Download CSV Template
+                </button>
+            </div>
+
+            <div class="upload-area" id="uploadArea"
+                 ondragover="event.preventDefault();this.classList.add('drag-over')"
+                 ondragleave="this.classList.remove('drag-over')"
+                 ondrop="handleDrop(event)">
+                <div class="upload-icon">📂</div>
+                <div class="upload-text">Drag & drop your CSV here or</div>
+                <label class="upload-label">
+                    Browse File
+                    <input type="file" id="csvInput" accept=".csv" onchange="handleFileSelect(event)" style="display:none">
+                </label>
+                <div class="upload-hint" id="uploadHint">No file selected</div>
+            </div>
+
+            <button type="button" class="btn-batch" id="batchBtn" onclick="runBatchPredict()" disabled>
+                🔍 Run Batch Analysis
+            </button>
+
+            <div id="batchProgress" style="display:none;margin-top:1rem;">
+                <div class="batch-progress-bar"><div class="batch-progress-fill" id="progressFill"></div></div>
+                <div class="batch-status" id="batchStatus">Processing...</div>
+            </div>
+            <div id="batchError" class="error-box" style="display:none;margin-top:1rem;"></div>
+
+            <div id="batchResults" style="display:none;margin-top:1.5rem;">
+                <div class="batch-summary" id="batchSummary"></div>
+                <div style="margin:1rem 0;display:flex;gap:0.75rem;flex-wrap:wrap;">
+                    <button type="button" class="btn-download-csv" onclick="downloadBatchCSV()">
+                        ⬇ Download Results CSV
+                    </button>
+                    <input type="text" id="batchSearch" placeholder="🔍 Filter by patient or diagnosis..."
+                           oninput="filterBatchResults(this.value)"
+                           style="flex:1;min-width:200px;padding:0.5rem 0.75rem;border:1px solid #cbd5e1;border-radius:8px;font-size:0.85rem;">
+                </div>
+                <div id="batchTable"></div>
+            </div>
+        </div><!-- /tab-batch -->
+
+    </div><!-- /tab-panel -->
+
+</div>
+
+<script>
+// ── Floating Cells ────────────────────────────────────────────
+const c = document.getElementById('bgCells');
+for (let i = 0; i < 12; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    const s = Math.random() * 60 + 20;
+    el.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${Math.random()*20+15}s;animation-delay:${Math.random()*-20}s;`;
+    c.appendChild(el);
+}
+
+// ── Sample Values ─────────────────────────────────────────────
+const samples = {
+    healthy:  { WBC:7.73,  LYMp:26.11, NEUTp:77.29, LYMn:1.88, NEUTn:5.04, RBC:5.22, HGB:13.99, HCT:45.75, MCV:90.46, MCH:29.58, MCHC:32.63, PLT:297, PDW:14.62, PCT:0.25 },
+    iron:     { WBC:8.0,   LYMp:28.0,  NEUTp:65.0,  LYMn:2.0,  NEUTn:5.0,  RBC:3.5,  HGB:8.0,   HCT:28.0,  MCV:65.0,  MCH:20.0,  MCHC:28.0,  PLT:300, PDW:16.0,  PCT:0.18 },
+    b12:      { WBC:5.0,   LYMp:25.0,  NEUTp:65.0,  LYMn:1.5,  NEUTn:3.5,  RBC:2.5,  HGB:8.0,   HCT:25.0,  MCV:115.0, MCH:40.0,  MCHC:32.0,  PLT:150, PDW:15.0,  PCT:0.15 },
+    normo:    { WBC:6.0,   LYMp:25.0,  NEUTp:62.0,  LYMn:1.5,  NEUTn:3.8,  RBC:4.0,  HGB:10.0,  HCT:32.0,  MCV:88.0,  MCH:29.0,  MCHC:34.0,  PLT:250, PDW:12.0,  PCT:0.22 },
+    thrombo:  { WBC:5.5,   LYMp:28.0,  NEUTp:65.0,  LYMn:1.5,  NEUTn:3.5,  RBC:4.8,  HGB:14.0,  HCT:44.0,  MCV:90.0,  MCH:29.0,  MCHC:33.0,  PLT:45,  PDW:17.0,  PCT:0.04 },
+    leukemia: { WBC:20.0,  LYMp:60.0,  NEUTp:25.0,  LYMn:10.0, NEUTn:5.0,  RBC:3.5,  HGB:9.0,   HCT:28.0,  MCV:88.0,  MCH:28.0,  MCHC:32.0,  PLT:250, PDW:14.0,  PCT:0.25 },
+};
+
+function fillSample(type) {
+    const s = samples[type];
+    Object.keys(s).forEach(key => {
+        const input = document.querySelector(`input[name="${key}"]`);
+        if (input) {
+            input.value = s[key];
+            input.style.borderColor = '#d63031';
+            input.style.background  = '#fff0f0';
+            setTimeout(() => {
+                input.style.borderColor = '';
+                input.style.background  = '';
+            }, 600);
+        }
+    });
+    document.querySelector('.btn-predict')
+        .scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+// ── Patient Profile ───────────────────────────────────────────
+function saveProfile() {
+    localStorage.setItem('patientName',
+        document.getElementById('patientName').value);
+    localStorage.setItem('patientAge',
+        document.getElementById('patientAge').value);
+    localStorage.setItem('patientGender',
+        document.getElementById('patientGender').value);
+    localStorage.setItem('patientBlood',
+        document.getElementById('patientBlood').value);
+
+    const saved = document.getElementById('profileSaved');
+    saved.style.display = 'block';
+    setTimeout(() => saved.style.display = 'none', 2000);
+}
+
+function loadProfile() {
+    const name   = localStorage.getItem('patientName')   || '';
+    const age    = localStorage.getItem('patientAge')    || '';
+    const gender = localStorage.getItem('patientGender') || '';
+    const blood  = localStorage.getItem('patientBlood')  || '';
+
+    if (name)   document.getElementById('patientName').value   = name;
+    if (age)    document.getElementById('patientAge').value    = age;
+    if (gender) document.getElementById('patientGender').value = gender;
+    if (blood)  document.getElementById('patientBlood').value  = blood;
+}
+
+function syncProfile() {
+    document.getElementById('hiddenName').value =
+        document.getElementById('patientName').value;
+    document.getElementById('hiddenAge').value =
+        document.getElementById('patientAge').value;
+    document.getElementById('hiddenGender').value =
+        document.getElementById('patientGender').value;
+    document.getElementById('hiddenBlood').value =
+        document.getElementById('patientBlood').value;
+}
+
+// Load profile on page load
+window.onload = loadProfile;
+
+const fieldAliases = {
+    'wbc'   : 'WBC',   'white blood cell' : 'WBC',
+    'lymp'  : 'LYMp',  'lymphocyte percent': 'LYMp',
+    'neutp' : 'NEUTp', 'neutrophil percent': 'NEUTp',
+    'lymn'  : 'LYMn',  'lymphocyte count'  : 'LYMn',
+    'neutn' : 'NEUTn', 'neutrophil count'  : 'NEUTn',
+    'rbc'   : 'RBC',   'red blood cell'    : 'RBC',
+    'hgb'   : 'HGB',   'hemoglobin'        : 'HGB',
+    'hct'   : 'HCT',   'hematocrit'        : 'HCT',
+    'mcv'   : 'MCV',
+    'mch'   : 'MCH',
+    'mchc'  : 'MCHC',
+    'plt'   : 'PLT',   'platelet'          : 'PLT',
+    'pdw'   : 'PDW',
+    'pct'   : 'PCT',
+};
+
+
+// ── Food Search ───────────────────────────────────────────────
+const foodDatabase = {
+    // Good foods per condition
+    "spinach"      : { good: ["Iron deficiency anemia","Normocytic hypochromic anemia","Thrombocytopenia","Leukemia"], bad: [] },
+    "beetroot"     : { good: ["Iron deficiency anemia","Normocytic hypochromic anemia"], bad: [] },
+    "pomegranate"  : { good: ["Iron deficiency anemia","Thrombocytopenia"], bad: [] },
+    "dates"        : { good: ["Iron deficiency anemia","Other microcytic anemia"], bad: [] },
+    "jaggery"      : { good: ["Iron deficiency anemia","Other microcytic anemia"], bad: [] },
+    "eggs"         : { good: ["Macrocytic anemia","Normocytic hypochromic anemia","Leukemia"], bad: [] },
+    "milk"         : { good: ["Macrocytic anemia","Thrombocytopenia","Healthy"], bad: ["Iron deficiency anemia"] },
+    "banana"       : { good: ["Normocytic normochromic anemia","Leukemia with thrombocytopenia"], bad: [] },
+    "papaya"       : { good: ["Thrombocytopenia","Normocytic normochromic anemia"], bad: [] },
+    "ragi"         : { good: ["Iron deficiency anemia","Other microcytic anemia"], bad: [] },
+    "chicken"      : { good: ["Macrocytic anemia","Normocytic hypochromic anemia"], bad: ["Leukemia","Leukemia with thrombocytopenia"] },
+    "fish"         : { good: ["Macrocytic anemia","Normocytic hypochromic anemia"], bad: [] },
+    "coffee"       : { good: [], bad: ["Iron deficiency anemia","Other microcytic anemia"] },
+    "tea"          : { good: [], bad: ["Iron deficiency anemia","Other microcytic anemia"] },
+    "alcohol"      : { good: [], bad: ["Macrocytic anemia","Thrombocytopenia","Leukemia","Leukemia with thrombocytopenia"] },
+    "broccoli"     : { good: ["Leukemia","Macrocytic anemia","Healthy"], bad: [] },
+    "turmeric"     : { good: ["Leukemia","Leukemia with thrombocytopenia"], bad: [] },
+    "garlic"       : { good: ["Leukemia"], bad: ["Thrombocytopenia"] },
+    "almonds"      : { good: ["Normocytic normochromic anemia","Healthy"], bad: [] },
+    "oats"         : { good: ["Normocytic normochromic anemia","Healthy"], bad: [] },
+    "lentils"      : { good: ["Leukemia","Macrocytic anemia","Healthy"], bad: [] },
+    "paneer"       : { good: ["Macrocytic anemia"], bad: [] },
+    "curd"         : { good: ["Macrocytic anemia","Healthy"], bad: [] },
+    "watermelon"   : { good: ["Normocytic hypochromic anemia"], bad: [] },
+    "tomato"       : { good: ["Normocytic hypochromic anemia","Leukemia"], bad: [] },
+    "carrot"       : { good: ["Leukemia","Healthy"], bad: [] },
+    "sweet potato" : { good: ["Normocytic normochromic anemia"], bad: [] },
+    "coconut water": { good: ["Normocytic normochromic anemia"], bad: [] },
+    "green tea"    : { good: ["Leukemia"], bad: ["Iron deficiency anemia"] },
+    "aspirin"      : { good: [], bad: ["Thrombocytopenia","Leukemia with thrombocytopenia"] },
+    "ibuprofen"    : { good: [], bad: ["Thrombocytopenia","Leukemia with thrombocytopenia"] },
+    "sesame"       : { good: ["Iron deficiency anemia","Other microcytic anemia"], bad: [] },
+    "horse gram"   : { good: ["Iron deficiency anemia","Other microcytic anemia"], bad: [] },
+    "amla"         : { good: ["Iron deficiency anemia"], bad: [] },
+    "figs"         : { good: ["Other microcytic anemia"], bad: [] },
+    "raisins"      : { good: ["Thrombocytopenia"], bad: [] },
+    "dark chocolate": { good: ["Normocytic hypochromic anemia"], bad: [] },
+    "tofu"         : { good: ["Normocytic hypochromic anemia"], bad: [] },
+    "walnut"       : { good: ["Normocytic normochromic anemia"], bad: [] },
+    "guava"        : { good: ["Normocytic normochromic anemia"], bad: [] },
+};
+
+const currentDiagnosis = "{{ prediction }}";
+
+// ── Tab Switching ─────────────────────────────────────────────
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    const content = document.getElementById('tab-' + name);
+    if (content) content.classList.add('active');
+    if (btn) btn.classList.add('active');
+}
+
+
+function submitDownload() {
+    // Sync patient profile in case user edited fields after prediction
+    const nameEl   = document.getElementById('patientName');
+    const ageEl    = document.getElementById('patientAge');
+    const genderEl = document.getElementById('patientGender');
+    const bloodEl  = document.getElementById('patientBlood');
+    if (nameEl)   document.getElementById('dl_patient_name').value   = nameEl.value;
+    if (ageEl)    document.getElementById('dl_patient_age').value    = ageEl.value;
+    if (genderEl) document.getElementById('dl_patient_gender').value = genderEl.value;
+    if (bloodEl)  document.getElementById('dl_patient_blood').value  = bloodEl.value;
+    // All CBC values and JSON data already set by Jinja in hidden inputs
+    document.getElementById('downloadForm').submit();
+}
+
+// ── Batch Prediction ──────────────────────────────────────────
+let batchFile    = null;
+let batchResults = [];
+
+function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) setBatchFile(file);
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('uploadArea').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.csv')) setBatchFile(file);
+}
+
+function setBatchFile(file) {
+    batchFile = file;
+    document.getElementById('uploadHint').textContent = `✅ ${file.name}  (${(file.size/1024).toFixed(1)} KB)`;
+    document.getElementById('batchBtn').disabled = false;
+    document.getElementById('batchResults').style.display = 'none';
+    document.getElementById('batchError').style.display   = 'none';
+}
+
+function downloadTemplate() {
+    const cols = 'Name,WBC,LYMp,NEUTp,LYMn,NEUTn,RBC,HGB,HCT,MCV,MCH,MCHC,PLT,PDW,PCT\n' +
+                 'Patient 1,7.73,26.11,77.29,1.88,5.04,5.22,13.99,45.75,90.46,29.58,32.63,297,14.62,0.25\n' +
+                 'Patient 2,8.0,28.0,65.0,2.0,5.0,3.5,8.0,28.0,65.0,20.0,28.0,300,16.0,0.18\n';
+    const blob = new Blob([cols], {type:'text/csv'});
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = 'anemia_batch_template.csv';
+    a.click();
+}
+
+async function runBatchPredict() {
+    if (!batchFile) return;
+
+    const progress = document.getElementById('batchProgress');
+    const fill     = document.getElementById('progressFill');
+    const status   = document.getElementById('batchStatus');
+    const errBox   = document.getElementById('batchError');
+    const resBox   = document.getElementById('batchResults');
+
+    progress.style.display = 'block';
+    errBox.style.display   = 'none';
+    resBox.style.display   = 'none';
+    document.getElementById('batchBtn').disabled = true;
+
+    // Animate progress bar
+    let pct = 0;
+    const interval = setInterval(() => {
+        pct = Math.min(pct + 2, 85);
+        fill.style.width = pct + '%';
+    }, 80);
+
+    status.textContent = 'Uploading and analysing...';
+
+    try {
+        const fd = new FormData();
+        fd.append('csv_file', batchFile);
+
+        const resp = await fetch('/batch-predict', { method:'POST', body:fd });
+        const data = await resp.json();
+
+        clearInterval(interval);
+        fill.style.width = '100%';
+        status.textContent = 'Done!';
+        setTimeout(() => progress.style.display = 'none', 800);
+
+        if (data.error) {
+            errBox.textContent     = '⚠ ' + data.error;
+            errBox.style.display   = 'block';
+        } else {
+            batchResults = data.results;
+            renderBatchResults(data);
+            resBox.style.display = 'block';
+        }
+    } catch (err) {
+        clearInterval(interval);
+        progress.style.display = 'none';
+        errBox.textContent     = '⚠ Network error: ' + err.message;
+        errBox.style.display   = 'block';
+    }
+
+    document.getElementById('batchBtn').disabled = false;
+}
+
+function renderBatchResults(data) {
+    const severityBadge = {
+        'None':'sev-none','Mild':'sev-mild','Moderate':'sev-moderate',
+        'High':'sev-high','Critical':'sev-critical'
+    };
+
+    document.getElementById('batchSummary').innerHTML = `
+        <div class="batch-stat"><span class="stat-num">${data.total}</span><span class="stat-lbl">Total</span></div>
+        <div class="batch-stat ok"><span class="stat-num">${data.success}</span><span class="stat-lbl">Analysed</span></div>
+        ${data.failed > 0 ? `<div class="batch-stat err"><span class="stat-num">${data.failed}</span><span class="stat-lbl">Failed</span></div>` : ''}
+    `;
+
+    renderTable(data.results);
+}
+
+function renderTable(rows) {
+    if (!rows.length) {
+        document.getElementById('batchTable').innerHTML =
+            '<p style="color:#64748b;text-align:center;">No results to display.</p>';
+        return;
+    }
+
+    const sevClass = {
+        'None':'sev-none','Mild':'sev-mild','Moderate':'sev-moderate',
+        'High':'sev-high','Critical':'sev-critical'
+    };
+    const sevIcon = {
+        'None':'✅','Mild':'🟡','Moderate':'🟠','High':'🔴','Critical':'🚨'
+    };
+
+    let html = '<div class="batch-cards">';
+
+    rows.forEach(r => {
+        const sc   = sevClass[r.severity] || 'sev-moderate';
+        const icon = sevIcon[r.severity]  || '🔵';
+        const pct  = Math.round(r.confidence);
+        const tops = (r.top_features || []).map(f =>
+            `<span class="feat-chip">${f}</span>`).join('');
+
+        html += `
+        <div class="batch-card">
+            <div class="bc-left">
+                <div class="bc-num">#${r.row}</div>
+                <div class="bc-name">${r.patient}</div>
+                <div class="bc-desc">${r.description || ''}</div>
+            </div>
+            <div class="bc-mid">
+                <div class="bc-diag">${r.prediction}</div>
+                <div class="bc-conf-row">
+                    <div class="bc-conf-bar">
+                        <div class="bc-conf-fill" style="width:${pct}%"></div>
+                    </div>
+                    <span class="bc-conf-val">${pct}%</span>
+                </div>
+                <div class="bc-factors">${tops || '<span style="color:#94a3b8;font-size:0.75rem;">No factors</span>'}</div>
+            </div>
+            <div class="bc-right">
+                <span class="sev-badge ${sc}">${icon} ${r.severity}</span>
+                <div class="bc-advice">${r.advice || ''}</div>
+            </div>
+        </div>`;
+    });
+
+    html += '</div>';
+    document.getElementById('batchTable').innerHTML = html;
+}
+
+function filterBatchResults(query) {
+    const q = query.toLowerCase().trim();
+    if (!q) { renderTable(batchResults); return; }
+    const filtered = batchResults.filter(r =>
+        r.patient.toLowerCase().includes(q) ||
+        r.prediction.toLowerCase().includes(q) ||
+        r.severity.toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+}
+
+async function downloadBatchCSV() {
+    if (!batchResults.length) return;
+    const resp = await fetch('/batch-download-csv', {
+        method : 'POST',
+        headers: {'Content-Type':'application/json'},
+        body   : JSON.stringify({results: batchResults})
+    });
+    const blob = await resp.blob();
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = 'batch_anemia_results.csv';
+    a.click();
+}
+
+function searchFood(query) {
+    const results = document.getElementById('searchResults');
+    if (!query || query.length < 2) {
+        results.innerHTML = '';
+        return;
+    }
+
+    query = query.toLowerCase().trim();
+    const matches = Object.entries(foodDatabase).filter(([food]) =>
+        food.includes(query)
+    );
+
+    if (matches.length === 0) {
+        results.innerHTML = `
+            <div class="search-no-result">
+                🤷 "${query}" not found in database
+            </div>`;
+        return;
+    }
+
+    let html = '';
+    matches.forEach(([food, data]) => {
+        const isGood = data.good.includes(currentDiagnosis);
+        const isBad  = data.bad.includes(currentDiagnosis);
+        let status = '', statusClass = '';
+
+        if (isGood) {
+            status = '✅ Good for your condition';
+            statusClass = 'good';
+        } else if (isBad) {
+            status = '❌ Avoid for your condition';
+            statusClass = 'bad';
+        } else {
+            status = '⚪ Neutral for your condition';
+            statusClass = 'neutral';
+        }
+
+        html += `
+        <div class="search-result-item ${statusClass}">
+            <div class="result-food">
+                🍽️ ${food.charAt(0).toUpperCase() + food.slice(1)}
+            </div>
+            <div class="result-status">${status}</div>
+            ${data.good.length > 0 ? `
+            <div class="result-detail">
+                Good for: ${data.good.join(', ')}
+            </div>` : ''}
+            ${data.bad.length > 0 ? `
+            <div class="result-detail bad-detail">
+                Avoid if: ${data.bad.join(', ')}
+            </div>` : ''}
+        </div>`;
+    });
+
+    results.innerHTML = html;
+}
+</script>
+</body>
+</html>
